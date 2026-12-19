@@ -71,6 +71,19 @@ td button{padding:9px 11px}
 .empty{text-align:center;color:var(--muted);padding:20px 0 6px;margin:0;letter-spacing:.06em}
 .hist{border:1px solid var(--line);border-radius:4px;padding:10px 14px;margin:4px 0 6px}
 .hist div{display:flex;justify-content:space-between;gap:10px;padding:3px 0}
+.monthly b{display:block;font-size:18px}.monthly small{display:block;color:var(--muted);font-size:10px;letter-spacing:.06em;text-transform:uppercase}
+.cuaderno{border:1px solid var(--line);border-radius:4px;padding:14px;margin:6px 0}
+.booktitle{font-weight:700;font-size:12px;letter-spacing:.1em;text-transform:uppercase;margin:0 0 5px}
+.booknote{font-size:12px;color:var(--muted);margin:0 0 12px}
+.bookform{display:grid;grid-template-columns:minmax(130px,1fr) minmax(130px,1fr) auto;gap:10px;align-items:end;margin-bottom:18px}
+.bookfield{display:flex;flex-direction:column;gap:6px;color:var(--muted);font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+.bookfield input{width:100%;font-size:15px}
+.bookgroup{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+.bookgrouphead{display:flex;justify-content:space-between;gap:10px;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;margin-bottom:5px}
+.bookmove{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:7px 2px;border-bottom:1px solid rgba(64,64,64,.55)}
+.bookmove:last-child{border-bottom:0}.bookmove span{font-size:12px;color:var(--muted)}.bookmove b{font-size:14px}
+.bookempty{color:var(--muted);font-size:12px;padding:8px 0}
+@media(max-width:640px){.bookform{grid-template-columns:1fr 1fr}.bookform button{grid-column:1/-1}.cuaderno{padding:11px}}
 .reps{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:18px}
 .rep{display:flex;align-items:center;gap:14px;text-align:left;padding:16px;width:100%;text-transform:none;letter-spacing:.04em;font-weight:400}
 .rep .ri{font:700 12px var(--font);letter-spacing:.1em;color:var(--muted)}
@@ -112,7 +125,7 @@ h3.sub{font:700 12px var(--font);letter-spacing:.1em;text-transform:uppercase;ma
   tbody tr td:nth-child(4){grid-area:act;display:flex;gap:6px;align-items:flex-start}
   tbody tr td:nth-child(1) input{color:var(--muted);padding-top:0;padding-bottom:4px}
   tbody tr td:nth-child(2) input{font-weight:700;padding-bottom:0}
-  tbody tr td:nth-child(3)::before{content:"Valor / diezmo";display:block;font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+  tbody tr td:nth-child(3)::before{content:"Total registrado en el mes";display:block;font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
   tbody tr td:nth-child(3) input{font-size:18px;padding:11px 12px}
   tbody tr.hrow{display:block;border:0;padding:0;margin:-6px 0 12px}
   tbody tr.hrow td{display:block}
@@ -288,6 +301,7 @@ body:not([data-vista="inicio"]) .atras{display:inline-flex}
   <div class="banner i-lanz"><div><span class="cap">Registro del mes</span><h1>Diezmadores</h1></div></div>
   <div class="cont">
     <div class="slot-mes"></div>
+    <p class="txt">Anota cada diezmo en el cuaderno de la persona. La página suma automáticamente todos sus aportes del mes y actualiza los informes.</p>
     <section class="kpis">
       <div class="kpi"><span class="kl">Diezmos del mes</span><b class="kv money" id="sTotal">0</b></div>
       <div class="kpi"><span class="kl">Ofrendas del mes</span><input id="ofr" class="kin" inputmode="numeric" placeholder="0" autocomplete="off"><span class="saved" id="ofrOk">✓ guardado</span></div>
@@ -306,7 +320,7 @@ body:not([data-vista="inicio"]) .atras{display:inline-flex}
       </div>
       <div class="tw">
         <table>
-          <thead><tr><th style="width:170px">N° de cédula</th><th>Nombre completo</th><th style="width:170px">Valor / diezmo</th><th style="width:90px"></th></tr></thead>
+          <thead><tr><th style="width:170px">N° de cédula</th><th>Nombre completo</th><th style="width:170px">Total del mes</th><th style="width:110px">Cuaderno</th></tr></thead>
           <tbody id="lista"></tbody>
         </table>
       </div>
@@ -406,7 +420,39 @@ body:not([data-vista="inicio"]) .atras{display:inline-flex}
   function miles(d){ return d.replace(/^0+(?=\d)/,"").replace(/\B(?=(\d{3})+(?!\d))/g,"."); }
   function fmt(n){ return Number(n||0).toLocaleString("es-CO"); }
   function msg(t){ $("msg").style.color=""; $("msg").textContent = t||""; }
-  function val(v){ return v && typeof v==="object" ? Number(v.monto||0) : Number(v||0); }
+  function val(v){
+    if(Array.isArray(v)) return v.reduce(function(s,x){return s+Number(x&&typeof x==="object"?x.monto||0:x||0);},0);
+    return v && typeof v==="object" ? Number(v.monto||0) : Number(v||0);
+  }
+  function listaMovimientos(v,m){
+    if(Array.isArray(v)) return v.map(function(x,i){
+      if(x&&typeof x==="object") return {id:String(x.id||("mov-"+m+"-"+i)),fecha:String(x.fecha||""),monto:Number(x.monto||0),anterior:!!x.anterior};
+      return {id:"mov-"+m+"-"+i,fecha:"",monto:Number(x||0),anterior:true};
+    }).filter(function(x){return x.monto>0;});
+    if(v&&typeof v==="object"){
+      var n=Number(v.monto||0);
+      return n>0?[{id:String(v.id||("anterior-"+m)),fecha:String(v.fecha||""),monto:n,anterior:!v.fecha}]:[];
+    }
+    var n=Number(v||0);
+    return n>0?[{id:"anterior-"+m,fecha:"",monto:n,anterior:true}]:[];
+  }
+  function fechaHoy(){
+    var d=new Date();
+    return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+  }
+  function fechaPredeterminada(m){
+    var hoy=fechaHoy();
+    if(hoy.slice(0,7)===m) return hoy;
+    return m+"-01";
+  }
+  function fechaCorta(f){
+    if(/^\d{4}-\d{2}-\d{2}$/.test(f)) return f.slice(8,10)+"/"+f.slice(5,7)+"/"+f.slice(0,4);
+    return "Registro anterior · fecha no guardada";
+  }
+  function nombreMes(m){
+    var a=m.split("-");
+    return new Date(Number(a[0]),Number(a[1])-1,1,12).toLocaleDateString("es-CO",{month:"long",year:"numeric"});
+  }
   var OKEY="registro_ofrendas_v1", ofr={};
   try{ ofr=JSON.parse(localStorage.getItem(OKEY)||"{}")||{}; }catch(e){ ofr={}; }
   function ofrGet(m){ return Number(ofr[m])||0; }
@@ -511,33 +557,25 @@ body:not([data-vista="inicio"]) .atras{display:inline-flex}
 
       var ic = document.createElement("input"); ic.className="nb"; ic.value=p.cedula; ic.inputMode="numeric";
       var inn = document.createElement("input"); inn.className="nb"; inn.value=p.nombre;
-      var im = document.createElement("input"); im.className="mt"; im.type="text"; im.inputMode="numeric"; im.placeholder="0"; im.autocomplete="off";
-      var cur = val((p.aportes||{})[m]); im.value = cur ? miles(String(Math.round(cur))) : "";
+      var cur = val((p.aportes||{})[m]);
+      var movMes = listaMovimientos((p.aportes||{})[m],m).length;
+      var totalBox=document.createElement("div"); totalBox.className="monthly";
+      var totalText=document.createElement("b"); totalText.textContent="$ "+fmt(cur);
+      var countText=document.createElement("small"); countText.textContent=movMes+(movMes===1?" aporte":" aportes");
+      totalBox.appendChild(totalText); totalBox.appendChild(countText);
       var ok = document.createElement("span"); ok.className="saved"; ok.textContent="✓ guardado";
-      var bh = document.createElement("button"); bh.textContent="≡"; bh.title="Historial";
+      var bh = document.createElement("button"); bh.textContent=openHist[p.id]?"−":"＋"; bh.title="Abrir cuaderno y registrar un diezmo";
       var bd = document.createElement("button"); bd.textContent="✕"; bd.className="d"; bd.title="Eliminar persona";
 
       function flash(){ ok.classList.add("on"); setTimeout(function(){ok.classList.remove("on")},1500); }
       function fail(e){ msg("No se pudo guardar: "+(e&&e.message||e)); }
-      im.addEventListener("input",function(){
-        var pos=im.selectionStart, antes=im.value.slice(0,pos).replace(/\D/g,"").length;
-        im.value=miles(im.value.replace(/\D/g,""));
-        var c=0,i=0; for(;i<im.value.length&&c<antes;i++){ if(/\d/.test(im.value[i])) c++; }
-        try{ im.setSelectionRange(i,i); }catch(e){}
-      });
-      im.addEventListener("change",function(){
-        var n = Number(im.value.replace(/\D/g,"")) || 0;
-        if(n===val((p.aportes||{})[m])) return;
-        var ap = Object.assign({}, p.aportes||{}); if(n) ap[m]=n; else delete ap[m];
-        p.aportes = ap; save(p).then(flash).catch(fail);
-      });
       function ident(){
         var c=ic.value.trim(), n=inn.value.trim();
         if(!c||!n||(c===p.cedula&&n===p.nombre)){ ic.value=p.cedula; inn.value=p.nombre; return; }
         p.cedula=c; p.nombre=n; save(p).then(flash).catch(fail);
       }
       ic.addEventListener("change",ident); inn.addEventListener("change",ident);
-      [ic,inn,im].forEach(function(i){i.addEventListener("keydown",function(e){if(e.key==="Enter")i.blur()})});
+      [ic,inn].forEach(function(i){i.addEventListener("keydown",function(e){if(e.key==="Enter")i.blur()})});
       bh.addEventListener("click",function(){openHist[p.id]=!openHist[p.id];render()});
       bd.addEventListener("click",function(){
         if(!pend[p.id]){ pend[p.id]=1; bd.textContent="¿Seguro?"; setTimeout(function(){pend[p.id]=0; bd.textContent="✕"},3000); return; }
@@ -545,22 +583,66 @@ body:not([data-vista="inicio"]) .atras{display:inline-flex}
       });
 
       cell(ic); cell(inn);
-      var tdm = cell(im); tdm.appendChild(ok);
+      var tdm = cell(totalBox); tdm.appendChild(ok);
       var tda = document.createElement("td"); tda.appendChild(bh); tda.appendChild(document.createTextNode(" ")); tda.appendChild(bd); tr.appendChild(tda);
       tb.appendChild(tr);
 
       if(openHist[p.id]){
         var hr=document.createElement("tr"), hc=document.createElement("td"); hc.colSpan=4; hr.className="hrow";
-        var box=document.createElement("div"); box.className="hist";
-        var keys=Object.keys(p.aportes||{}).sort().reverse(), sum=0;
-        if(!keys.length) box.textContent="Sin aportes registrados.";
-        keys.forEach(function(k){
-          var v=val(p.aportes[k]); sum+=v;
-          var r=document.createElement("div"), l=document.createElement("span"), n=document.createElement("b");
-          l.textContent=k; n.textContent=fmt(v); r.appendChild(l); r.appendChild(n); box.appendChild(r);
+        var book=document.createElement("div"); book.className="cuaderno";
+        var title=document.createElement("h3"); title.className="booktitle"; title.textContent="Cuaderno de diezmos · "+p.nombre;
+        var note=document.createElement("p"); note.className="booknote"; note.textContent="Registra cada entrega por separado. La fecha debe pertenecer al mes seleccionado ("+m+").";
+        book.appendChild(title); book.appendChild(note);
+
+        var form=document.createElement("div"); form.className="bookform";
+        var df=document.createElement("label"); df.className="bookfield"; df.textContent="Fecha del diezmo";
+        var date=document.createElement("input"); date.type="date"; date.value=fechaPredeterminada(m); df.appendChild(date);
+        var mf=document.createElement("label"); mf.className="bookfield"; mf.textContent="Valor entregado";
+        var amount=document.createElement("input"); amount.type="text"; amount.inputMode="numeric"; amount.placeholder="Ej. 50.000"; amount.autocomplete="off"; mf.appendChild(amount);
+        var add=document.createElement("button"); add.className="p"; add.textContent="Guardar diezmo";
+        amount.addEventListener("input",function(){
+          var pos=amount.selectionStart, antes=amount.value.slice(0,pos).replace(/\D/g,"").length;
+          amount.value=miles(amount.value.replace(/\D/g,""));
+          var c=0,i=0; for(;i<amount.value.length&&c<antes;i++){if(/\d/.test(amount.value[i]))c++;}
+          try{amount.setSelectionRange(i,i);}catch(e){}
         });
-        if(keys.length){var t=document.createElement("div"), a=document.createElement("b"), s=document.createElement("b"); a.textContent="Total acumulado"; s.textContent=fmt(sum); t.appendChild(a); t.appendChild(s); box.appendChild(t);}
-        hc.appendChild(box); hr.appendChild(hc); tb.appendChild(hr);
+        amount.addEventListener("keydown",function(e){if(e.key==="Enter") add.click();});
+        add.addEventListener("click",function(){
+          var f=date.value, n=Number(amount.value.replace(/\D/g,""))||0;
+          if(!f){msg("Selecciona la fecha del diezmo.");date.focus();return;}
+          if(f.slice(0,7)!==m){msg("La fecha debe estar dentro del mes seleccionado: "+m+".");date.focus();return;}
+          if(!n){msg("Escribe el valor del diezmo.");amount.focus();return;}
+          var ap=Object.assign({},p.aportes||{});
+          var movs=listaMovimientos(ap[m],m);
+          movs.push({id:"mov"+Date.now().toString(36)+Math.random().toString(36).slice(2,7),fecha:f,monto:n});
+          ap[m]=movs; p.aportes=ap;
+          add.disabled=true; add.textContent="Guardando…";
+          save(p).then(function(){msg("✓ Diezmo de $ "+fmt(n)+" guardado para "+fechaCorta(f)+".");}).catch(fail).finally(function(){add.disabled=false;add.textContent="Guardar diezmo";});
+        });
+        form.appendChild(df); form.appendChild(mf); form.appendChild(add); book.appendChild(form);
+
+        var histTitle=document.createElement("h3"); histTitle.className="booktitle"; histTitle.textContent="Movimientos registrados"; book.appendChild(histTitle);
+        var keys=Object.keys(p.aportes||{}).sort().reverse(), acumulado=0, cantidad=0;
+        keys.forEach(function(k){
+          var movs=listaMovimientos(p.aportes[k],k).sort(function(a,b){return String(b.fecha).localeCompare(String(a.fecha));});
+          if(!movs.length) return;
+          var grupo=document.createElement("div"); grupo.className="bookgroup";
+          var gh=document.createElement("div"); gh.className="bookgrouphead";
+          var gn=document.createElement("span"); gn.textContent=nombreMes(k);
+          var gt=document.createElement("b"); gt.textContent="$ "+fmt(val(p.aportes[k]));
+          gh.appendChild(gn); gh.appendChild(gt); grupo.appendChild(gh);
+          movs.forEach(function(mv){
+            acumulado+=mv.monto; cantidad++;
+            var row=document.createElement("div"); row.className="bookmove";
+            var when=document.createElement("span"); when.textContent=fechaCorta(mv.fecha);
+            var valEl=document.createElement("b"); valEl.textContent="$ "+fmt(mv.monto);
+            row.appendChild(when); row.appendChild(valEl); grupo.appendChild(row);
+          });
+          book.appendChild(grupo);
+        });
+        if(!cantidad){var empty=document.createElement("div");empty.className="bookempty";empty.textContent="Todavía no hay diezmos anotados para esta persona.";book.appendChild(empty);}
+        else {var foot=document.createElement("div");foot.className="bookgrouphead";foot.style.marginTop="14px";var fl=document.createElement("span");fl.textContent=cantidad+" movimientos · total histórico";var fv=document.createElement("b");fv.textContent="$ "+fmt(acumulado);foot.appendChild(fl);foot.appendChild(fv);book.appendChild(foot);}
+        hc.appendChild(book); hr.appendChild(hc); tb.appendChild(hr);
       }
     });
   }
