@@ -289,6 +289,27 @@ body:not([data-vista="inicio"]) .atras{display:inline-flex}
   }
   .cuaderno { min-width: 0; width: 100%; }
 }
+
+/* ===== Desplazamiento táctil con un solo dedo ===== */
+html, body {
+  touch-action: pan-y pinch-zoom;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-y: auto;
+}
+body {
+  overflow-y: auto;
+}
+.vista, .cont, #menu, .wrap {
+  touch-action: pan-y pinch-zoom;
+  -webkit-overflow-scrolling: touch;
+}
+#espacio, .tierra, .bar {
+  pointer-events: none;
+}
+.bar .atras, .bar .mbtn {
+  pointer-events: auto;
+}
+
 </style>
 </head>
 <body>
