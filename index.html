@@ -264,6 +264,31 @@ body:not([data-vista="inicio"]) .atras{display:inline-flex}
   .kpi { padding:9px; }
   .sal { grid-template-columns:52px minmax(0,1fr) 82px; gap:5px; }
 }
+
+/* Correccion de formulario de diezmo en pantallas pequenas */
+@media (max-width: 640px) {
+  .bookform {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+    width: 100%;
+    align-items: stretch;
+  }
+  .bookfield { min-width: 0; width: 100%; }
+  .bookfield input {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+  .bookform button {
+    grid-column: 1;
+    width: 100%;
+    max-width: 100%;
+  }
+  .cuaderno { min-width: 0; width: 100%; }
+}
 </style>
 </head>
 <body>
